@@ -45,6 +45,10 @@ Six passes: complexity → smells → duplication → readability → patterns �
 
 Every finding must clear a five-part gate, the sharpest clause being that the cost has to be **present tense** — "if we ever add another provider" is not a finding.
 
+The duplication pass runs [dryer](https://github.com/unclebob/dryer) when it is installed and treats pairs scoring 0.8 or above that touch the diff as candidates. They still have to clear the gate.
+
+The reviewable subset of [ub-mode](https://github.com/unclebob/ub-mode) runs through every pass as a second lens: one decision in one place, illegal states made impossible, validation at the boundary, idempotent operations, fixes that reach the cause.
+
 The Zen of Python runs through every pass, and findings cite the line they violate (*Flat is better than nested*, *Errors should never pass silently*). Ousterhout's complexity test arbitrates; Fowler's smell catalog supplies the vocabulary. See the [repo README](../../README.md#how-its-built) for why those two and not *Clean Code*'s line-count advice.
 
 ## Files
@@ -56,5 +60,6 @@ skills/craft/
     ├── complexity.md     # deep vs shallow modules, information leakage
     ├── smells.md         # Fowler's catalog: smell → tell → remedy
     ├── patterns.md       # GoF, with a cheaper alternative for each
-    └── zen.md            # Zen of Python, each line mapped to a pass
+    ├── zen.md            # Zen of Python, each line mapped to a pass
+    └── ub-mode.md        # ub-mode principles, each mapped to a pass
 ```

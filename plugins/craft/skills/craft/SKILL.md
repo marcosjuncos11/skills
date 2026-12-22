@@ -3,7 +3,7 @@ name: craft
 description: Review a code change for design quality — code smells, needless complexity, readability, and whether a design pattern would genuinely simplify it. Use when the user asks to review, critique, clean up, simplify, refactor, or improve the design of a diff, PR, branch, or recent edits, or asks things like "can this be simpler", "does this smell", "is this well designed", "am I over-engineering this". Not a correctness or security review — that is what /code-review is for.
 argument-hint: "[staged | branch | <base-ref> | <path> | pr <n>] (empty = working tree)"
 effort: high
-allowed-tools: Bash(git *) Bash(gh pr diff *) Bash(gh pr view *)
+allowed-tools: Bash(git *) Bash(gh pr diff *) Bash(gh pr view *) Bash(dryer *)
 ---
 
 # Craft review
@@ -45,11 +45,21 @@ Order matters: complexity findings subsume smell findings, and smell findings ar
 
 **The Zen of Python runs through every pass.** Each aphorism maps to the pass where it bites. Two examples: *Flat is better than nested* belongs to pass 4, and *Errors should never pass silently* belongs to passes 4 and 6. Check the diff against them as you go. A Zen violation is a finding only if it clears the gate in Step 4, and when it does, cite the line. Swallowed errors (bare `except`, `except Exception: pass`, a `None` return that hides a failure) always clear the gate. See `references/zen.md`.
 
+**The ub-mode principles are a second lens, used the same way.** They cover what the Zen does not: where a decision lives, the shape of the data, illegal states, validation at the boundary, idempotence, shared state, and whether a fix reaches the cause. Same rule: a violation is a finding only if it clears the gate, and the counterweight list wins when a principle argues for more structure. See `references/ub-mode.md`.
+
 **1. Complexity** — the arbiter. For each new or modified unit: is it *deep* (small interface, meaningful work hidden) or *shallow* (interface nearly as large as the implementation)? Look for information leakage (two places that must both change together), pass-through methods, temporal decomposition (split by execution order rather than by knowledge), and configuration parameters that push a decision onto the caller who knows less than you do. See `references/complexity.md`.
 
 **2. Smells** — the vocabulary. Name what is wrong using the standard catalog rather than "this feels off". A named smell comes with a known refactoring, which makes the advice actionable. See `references/smells.md`.
 
 **3. Duplication** — DRY, applied in both directions. Real duplication (change one, must change the other) is a cost worth removing. Incidental similarity is not — collapsing it produces an abstraction that will be wrong the first time the two cases diverge. Rule of three. Prefer duplication over the wrong abstraction. YAGNI is the tiebreaker: if the justification for the shared abstraction is a future case, the answer is no.
+
+Before judging by eye, run `dryer` when it is on PATH and the working tree holds the code under review (skip it for `pr <n>` unless that branch is checked out):
+
+```bash
+dryer --root "${TMPDIR:-/tmp}/craft-dryer" -s "$PWD/<dir of changed files>" --threshold 0.8
+```
+
+`--root` only moves the `.metrics/dry.edn` output out of the repo. `-s` must be an absolute path and may be repeated: pass one per package that holds changed files (for example `app/services`, not the single subfolder and not the repo root). dryer compares every pair, so a whole large repo takes minutes while one package takes seconds. Keep only the pairs where at least one side overlaps lines this diff added or changed. A pair between new code and existing code is the one that matters most: the author wrote something that already existed. dryer scores structure, not meaning, so each pair is a candidate and still has to pass the test above. Two functions with the same shape that change for different reasons go under *Considered and rejected*. If dryer is missing or finds nothing, do the pass by reading.
 
 **4. Readability** — nesting depth and cyclomatic complexity: 3+ levels of nesting or a function whose branch count you cannot hold in your head gets guard clauses, early returns, or Decompose Conditional before anything fancier. Also: names that state the concept rather than the type, boolean parameters at call sites, negated conditionals, magic values, error handling that buries the happy path, comments that restate the code or contradict it. Long functions and large classes belong to pass 2's vocabulary (Long Function, Large Class) — break them along responsibility seams, not line counts.
 
